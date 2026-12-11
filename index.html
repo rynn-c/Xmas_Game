@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>❅*̩̩͙‧͙ ⸝⸝  𝒳𝓂𝒶𝓈  ݁.𖠰 ݁↟</title>
+  <title> ❅*̩̩͙‧͙ ⸝⸝  𝒳𝓂𝒶𝓈  ݁.𖠰 ݁↟ </title>
   <style>
     * {
       box-sizing: border-box;
@@ -39,31 +39,29 @@
     }
     canvas {
       border-radius: 16px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 20px rgba(100, 160, 255, 0.15);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
       background: #0d1628;
       width: 100%;
       max-width: 800px;
       height: auto;
-      touch-action: none;
+      touch-action: manipulation;
     }
   </style>
 </head>
 <body>
-  <h1>❅*̩̩͙‧͙ ⸝⸝  𝒳𝓂𝒶𝓈  ݁.𖠰 ݁↟</h1>
-  <p class="hint">手機直接點擊畫面跳躍｜電腦按 <strong>空白鍵</strong> 或 <strong>↑</strong>（1000 分拿禮物！！）</p>
+  <h1> ❅*̩̩͙‧͙ ⸝⸝  𝒳𝓂𝒶𝓈  ݁.𖠰 ݁↟ </h1>
+  <p class="hint">點擊螢幕或按 <strong>空白鍵</strong> 跳躍｜1000 分拿禮物！</p>
   <canvas id="gameCanvas" width="800" height="400"></canvas>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d", { alpha: false });
+    const ctx = canvas.getContext("2d");
 
     const WIDTH = canvas.width;
     const HEIGHT = canvas.height;
     const GROUND_Y = 320;
 
-    // 偵測是否為手機／小螢幕裝置，自動微調粒子數量確保 60FPS 滿幀
-    const isMobile = window.innerWidth <= 768 || ("ontouchstart" in window);
-
+    // 夜晚星空配色設定
     const COLORS = {
       skyTop: "#090f1d",
       skyBottom: "#1d2f52",
@@ -79,23 +77,23 @@
       darkText: "#1a1a1a"
     };
 
-    // 預先建立夜空漸層，避免每一幀重複計算
+    // 預先快取夜空漸層，避免每幀重算
     const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
     skyGrad.addColorStop(0, COLORS.skyTop);
     skyGrad.addColorStop(1, COLORS.skyBottom);
 
-    // 星空粒子
-    const STAR_COUNT = isMobile ? 35 : 55;
+    // 星空粒子初始化
+    const STAR_COUNT = 50;
     const stars = Array.from({ length: STAR_COUNT }, () => ({
       x: Math.random() * WIDTH,
       y: Math.random() * (GROUND_Y - 25),
       r: Math.random() * 1.6 + 0.5,
-      twinkleSpeed: Math.random() * 3.0 + 1.2,
+      twinkleSpeed: Math.random() * 3 + 1.5,
       phase: Math.random() * Math.PI * 2
     }));
 
-    // 雪花粒子
-    const SNOW_COUNT = isMobile ? 42 : 70;
+    // 雪花粒子初始化
+    const SNOW_COUNT = 55;
     const snowflakes = Array.from({ length: SNOW_COUNT }, () => createSnowflake(true));
 
     function createSnowflake(randomY = false) {
@@ -105,8 +103,8 @@
         y: randomY ? Math.random() * GROUND_Y : -10,
         r,
         speedY: (r * 0.45 + 0.5) * 60, // 每秒像素速度
-        swayAmp: (Math.random() * 0.8 + 0.2) * 60,
-        swaySpeed: Math.random() * 1.8 + 0.8,
+        swayAmp: (Math.random() * 0.8 + 0.2) * 45,
+        swaySpeed: Math.random() * 2 + 1,
         phase: Math.random() * Math.PI * 2,
         alpha: Math.min(0.95, r * 0.22 + 0.3)
       };
@@ -121,15 +119,15 @@
         w: 45,
         h: 50,
         velY: 0,
-        gravity: 0.85,
+        gravity: 0.85 * 60,     // 基準於 60fps 的物理加速度
         jumpPower: -15,
         isJumping: false
       };
       trees = [];
-      spawnTimer = 0.5; // 秒數
+      spawnTimer = 0.5; // 秒
       gift = null;
       score = 0;
-      baseSpeed = 6.5;
+      baseSpeed = 6.5 * 60; // 每秒 390px，與電腦 60fps 速度完全一致
       gameState = "PLAYING";
       elapsedTime = 0;
       lastTime = performance.now();
@@ -153,28 +151,15 @@
       }
     });
 
-    // pointerdown 搭配 passive: false 消除手機點擊延遲
-    canvas.addEventListener("pointerdown", (e) => {
+    // 使用 touchstart 搭配 pointerdown，消除手機點擊 300ms 延遲
+    canvas.addEventListener("touchstart", (e) => {
       e.preventDefault();
       triggerJumpOrRestart();
     }, { passive: false });
 
-    // 輕量級發光圓點（取代耗效能的 shadowBlur，手機超順）
-    function drawGlowCircle(x, y, radius, coreColor, glowColor) {
-      const grad = ctx.createRadialGradient(x, y, radius * 0.2, x, y, radius * 2.8);
-      grad.addColorStop(0, coreColor);
-      grad.addColorStop(0.4, glowColor);
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, radius * 2.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = coreColor;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    canvas.addEventListener("mousedown", () => {
+      triggerJumpOrRestart();
+    });
 
     function updateSnow(dt) {
       for (const flake of snowflakes) {
@@ -189,21 +174,43 @@
       }
     }
 
+    // 用疊加半透明圓形代替昂貴的 shadowBlur，手機流暢不掉幀
+    function drawGlowCircle(x, y, r, coreColor, glowColor) {
+      ctx.fillStyle = glowColor;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = coreColor;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     function drawSkyAndStars() {
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, WIDTH, GROUND_Y);
 
-      // 發光彎月（輕量光暈版）
-      drawGlowCircle(695, 68, 22, "#fff8d6", "rgba(255, 248, 210, 0.28)");
+      // 發光彎月（輕量化光暈）
+      ctx.fillStyle = "rgba(255, 248, 210, 0.16)";
+      ctx.beginPath();
+      ctx.arc(695, 68, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff8d6";
+      ctx.beginPath();
+      ctx.arc(695, 68, 24, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = "#0e172c";
       ctx.beginPath();
-      ctx.arc(685, 62, 20, 0, Math.PI * 2);
+      ctx.arc(685, 62, 21, 0, Math.PI * 2);
       ctx.fill();
 
       // 閃爍星星
       for (const star of stars) {
         const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(elapsedTime * star.twinkleSpeed + star.phase));
-        ctx.fillStyle = `rgba(255, 252, 230, ${twinkle.toFixed(2)})`;
+        ctx.fillStyle = `rgba(255, 252, 230, ${twinkle})`;
         ctx.beginPath();
         ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
         ctx.fill();
@@ -220,6 +227,12 @@
     }
 
     function drawCat(c) {
+      // 背後暖光暈
+      ctx.fillStyle = "rgba(255, 185, 110, 0.14)";
+      ctx.beginPath();
+      ctx.arc(c.x + c.w / 2, c.y + c.h / 2, 34, 0, Math.PI * 2);
+      ctx.fill();
+
       // 尾巴
       ctx.strokeStyle = COLORS.cat;
       ctx.lineWidth = 5;
@@ -281,20 +294,17 @@
 
     function drawTree(t) {
       const cx = t.x + t.w / 2;
-      const pulse = 0.65 + 0.35 * Math.sin(elapsedTime * 5 + t.x * 0.05);
+      const pulseAlpha = 0.25 + 0.15 * Math.sin(elapsedTime * 6 + t.x * 0.05);
+
+      // 聖誕樹外圍微光
+      ctx.fillStyle = "rgba(80, 255, 140, 0.12)";
+      ctx.beginPath();
+      ctx.arc(cx, t.y + t.h * 0.55, t.w * 0.75, 0, Math.PI * 2);
+      ctx.fill();
 
       // 樹幹
       ctx.fillStyle = COLORS.trunkBrown;
       ctx.fillRect(cx - 6, t.y + t.h - 15, 12, 15);
-
-      // 聖誕樹外圍微光底層
-      ctx.fillStyle = "rgba(80, 255, 140, 0.18)";
-      ctx.beginPath();
-      ctx.moveTo(cx, t.y - 4);
-      ctx.lineTo(t.x - 4, t.y + t.h - 10);
-      ctx.lineTo(t.x + t.w + 4, t.y + t.h - 10);
-      ctx.closePath();
-      ctx.fill();
 
       // 兩層聖誕樹葉
       ctx.fillStyle = COLORS.treeGreen;
@@ -312,19 +322,22 @@
       ctx.closePath();
       ctx.fill();
 
-      // 發光樹頂大星星 & 紅金聖誕燈球
-      drawGlowCircle(cx, t.y + 2, 4.2, "#fff380", `rgba(255, 215, 0, ${(0.55 * pulse).toFixed(2)})`);
-      drawGlowCircle(cx - 6, t.y + t.h - 22, 3.2, "#ff668c", `rgba(255, 50, 100, ${(0.55 * pulse).toFixed(2)})`);
-      drawGlowCircle(cx + 7, t.y + t.h - 18, 3.2, "#ffe666", `rgba(255, 215, 0, ${(0.55 * pulse).toFixed(2)})`);
+      // 發光樹頂大星星 & 彩球
+      drawGlowCircle(cx, t.y + 2, 4.5, "#fff066", `rgba(255, 215, 0, ${pulseAlpha})`);
+      drawGlowCircle(cx - 6, t.y + t.h - 22, 3.5, "#ff5c85", `rgba(255, 51, 102, ${pulseAlpha})`);
+      drawGlowCircle(cx + 7, t.y + t.h - 18, 3.5, "#ffe45e", `rgba(255, 215, 0, ${pulseAlpha})`);
     }
 
     function drawGift(g) {
       const cx = g.x + g.w / 2;
       const cy = g.y + g.h / 2;
-      const pulse = 0.7 + 0.3 * Math.sin(elapsedTime * 6);
+      const glowAlpha = 0.22 + 0.12 * Math.sin(elapsedTime * 7);
 
-      // 金色外圈光環
-      drawGlowCircle(cx, cy, g.w * 0.52, "rgba(255, 230, 100, 0.25)", `rgba(255, 215, 0, ${(0.45 * pulse).toFixed(2)})`);
+      // 禮物盒夢幻金色外圈光暈
+      ctx.fillStyle = `rgba(255, 215, 70, ${glowAlpha})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, g.w * 0.85, 0, Math.PI * 2);
+      ctx.fill();
 
       // 禮物盒本體
       ctx.fillStyle = COLORS.red;
@@ -337,7 +350,7 @@
       ctx.fillRect(cx - 5, g.y, 10, g.h);
       ctx.fillRect(g.x, cy - 5, g.w, 10);
 
-      // 蝴蝶結
+      // 發光蝴蝶結
       ctx.strokeStyle = "#ffe866";
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -360,26 +373,23 @@
 
       if (gameState !== "PLAYING") return;
 
-      // 將 dt 正規化為以 60FPS 為基準的倍率（scale = 1 代表標準 60FPS）
-      const scale = dt * 60;
-
-      // 小貓重力與跳躍（跨螢幕更新率完全同速）
-      cat.velY += cat.gravity * scale;
-      cat.y += cat.velY * scale;
+      // 統一時間基準的跳躍與重力（乘以 60 保持與原版相同的跳躍高度與拋物線）
+      cat.velY += (cat.gravity / 60) * (dt * 60);
+      cat.y += cat.velY * (dt * 60);
       if (cat.y + cat.h >= GROUND_Y) {
         cat.y = GROUND_Y - cat.h;
         cat.velY = 0;
         cat.isJumping = false;
       }
 
-      // 分數隨真實時間穩定增加（每秒 +15 分，與電腦 60FPS 完全一致）
+      // 分數隨真實時間增加（每秒 15 分，與電腦 60fps 完全一致）
       score += 15 * dt;
 
       // 500 分後忽快忽慢
       let currentSpeed = baseSpeed;
       if (score >= 500) {
-        const wave = Math.sin(elapsedTime * 5.4) * 4.0;
-        currentSpeed = Math.max(4.5, baseSpeed + 2.0 + wave);
+        const wave = Math.sin(elapsedTime * 5.4) * (4.0 * 60);
+        currentSpeed = Math.max(4.5 * 60, baseSpeed + 2.0 * 60 + wave);
       }
 
       // 930 分前生成聖誕樹；之後等樹清空再出終點禮物
@@ -394,7 +404,7 @@
             w: treeW,
             h: treeH
           });
-          spawnTimer = (Math.random() * (95 - 55) + 55) / 60;
+          spawnTimer = (Math.floor(Math.random() * (95 - 55 + 1)) + 55) / 60;
         }
       } else if (!gift && trees.length === 0) {
         gift = {
@@ -407,7 +417,7 @@
 
       // 更新聖誕樹位置與碰撞
       for (let i = trees.length - 1; i >= 0; i--) {
-        trees[i].x -= currentSpeed * scale;
+        trees[i].x -= currentSpeed * dt;
         if (trees[i].x + trees[i].w < 0) {
           trees.splice(i, 1);
           continue;
@@ -420,7 +430,7 @@
 
       // 更新終點禮物與通關判定
       if (gift && gameState === "PLAYING") {
-        gift.x -= 5 * scale;
+        gift.x -= (5 * 60) * dt;
         if (isColliding(cat, gift) || score >= 1000) {
           score = 1000;
           gameState = "WIN";
@@ -443,6 +453,7 @@
       ctx.lineTo(WIDTH, GROUND_Y);
       ctx.stroke();
 
+      // 發光聖誕樹、發光禮物、小貓
       for (const t of trees) drawTree(t);
       if (gift) drawGift(gift);
       drawCat(cat);
@@ -465,7 +476,7 @@
       if (gameState === "GAMEOVER") {
         ctx.fillStyle = "#ff758f";
         ctx.font = "bold 32px 'Microsoft JhengHei', sans-serif";
-        ctx.fillText("撞到聖誕樹啦！按空白鍵或點擊再試一次", WIDTH / 2, HEIGHT / 2 - 25);
+        ctx.fillText("撞到聖誕樹啦！點擊螢幕或按空白鍵重來", WIDTH / 2, HEIGHT / 2 - 25);
       } else if (gameState === "WIN") {
         ctx.fillStyle = "#ffe066";
         ctx.font = "bold 32px 'Microsoft JhengHei', sans-serif";
@@ -473,12 +484,12 @@
 ", WIDTH / 2, HEIGHT / 2 - 35);
         ctx.fillStyle = COLORS.white;
         ctx.font = "22px 'Microsoft JhengHei', sans-serif";
-        ctx.fillText("按空白鍵或點擊再玩一局", WIDTH / 2, HEIGHT / 2 + 12);
+        ctx.fillText("點擊螢幕或按空白鍵再玩一局", WIDTH / 2, HEIGHT / 2 + 12);
       }
     }
 
     function loop(now) {
-      // 限制最大 dt 為 0.05 秒，防止切換分頁回來時物件瞬間瞬移
+      // 計算與上一幀的時間差（秒），並限制最大 dt 避免切換分頁後瞬移
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
